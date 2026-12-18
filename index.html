@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Darts Arena</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--panel2:#1d2a3e;--line:#2c3b52;--txt:#f4f7fb;--muted:#9aabc1;--lime:#b7f36b;--cyan:#62d6e8;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1b2b42 0,#0b1220 48%);color:var(--txt);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:18px 16px 12px;display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:auto}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:19px}.brand span{color:var(--lime)}.tag{font-size:11px;color:var(--lime);border:1px solid #536a3b;padding:5px 8px;border-radius:20px}
+main{max-width:760px;margin:auto;padding:8px 14px 40px}.card{background:linear-gradient(145deg,#19263a,#121c2c);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px #0003}
+h1{font-size:27px;margin:3px 0 8px}h2{font-size:17px;margin:0 0 13px}p,.muted{color:var(--muted)}.muted{font-size:13px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,select{width:100%;background:#0d1726;color:var(--txt);border:1px solid var(--line);padding:12px;border-radius:10px;font-size:16px}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:750;background:var(--lime);color:#14200d;cursor:pointer}
+button.secondary{background:#26364d;color:var(--txt);border:1px solid var(--line)}button.danger{background:#4b252d;color:#ffd9dc}
+button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:10px}.row>*{flex:1}
+.hidden{display:none!important}.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scorebox{background:#0d1726;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.scorebox.active{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.name{font-size:12px;color:var(--muted)}.remaining{font-size:43px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}.legs{font-size:12px;color:var(--cyan);margin-top:5px}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.keypad button{background:#26364d;color:#fff;border:1px solid #3a4b64;padding:12px 4px}.keypad button.special{background:#344a37;color:#d9ffad}.keypad button.miss{background:#4b252d;color:#ffd9dc}
+.turnline{text-align:center;color:var(--lime);font-weight:800;font-size:13px;letter-spacing:1px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{padding:7px 10px;background:#0d1726;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#0d1726;border-radius:11px;padding:10px;text-align:center}.stat b{display:block;font-size:19px}.stat small{color:var(--muted)}
+.history{max-height:210px;overflow:auto}.historyrow{display:flex;justify-content:space-between;border-bottom:1px solid #26364d;padding:8px 0;font-size:13px}
+footer{text-align:center;color:#71839b;font-size:11px;padding:16px}
+@media(min-width:600px){main{padding-top:18px}.remaining{font-size:54px}}
+</style>
+</head>
+<body>
+<header><div class="brand">🎯 DARTS <span>ARENA</span></div><div class="tag">OFFLINE READY</div></header>
+<main>
+<section id="setup">
+ <div class="card">
+  <h1>Dein Oche. Dein Match.</h1><p>Ein Darts-Scorer für 501 und 301 – mit automatischer Punkteberechnung.</p>
+  <label>Spieler 1</label><input id="p1" value="Leon" maxlength="18">
+  <label>Gegner</label><input id="p2" value="The Storm" maxlength="18">
+  <label>Spielmodus</label><select id="gameMode"><option value="501">501 Double Out</option><option value="301">301 Double Out</option></select>
+  <label>Gegner-Typ</label><select id="opponent"><option value="local">Zweiter Spieler (am selben Gerät)</option><option value="cpu">Computergegner</option></select>
+  <label>Computer-Stärke</label><select id="level"><option value="easy">Anfänger</option><option value="medium" selected>Amateur</option><option value="hard">Profi</option></select>
+  <label>Matchlänge (Legs zum Sieg)</label><select id="legsToWin"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+  <button style="width:100%;margin-top:18px" id="startBtn">MATCH STARTEN →</button>
+ </div>
+ <div class="card"><h2>So funktioniert's</h2><p class="muted">Tippe die drei Darts deiner Aufnahme an. Singles, Doubles, Triples und Bull werden automatisch addiert. Bei Double-Out muss der letzte Dart ein Doppel oder Bull sein. Über „Rückgängig“ kannst du die letzte Aufnahme korrigieren.</p></div>
+</section>
+<section id="game" class="hidden">
+ <div class="card">
+  <div class="turnline" id="turnline">DU BIST AM WURF</div>
+  <div class="scores" style="margin-top:13px">
+   <div class="scorebox active" id="box0"><div class="name" id="name0">Spieler 1</div><div class="remaining" id="remain0">501</div><div class="legs" id="legs0">0 Legs</div></div>
+   <div class="scorebox" id="box1"><div class="name" id="name1">Spieler 2</div><div class="remaining" id="remain1">501</div><div class="legs" id="legs1">0 Legs</div></div>
+  </div>
+  <div class="chips" id="visitChips"><span class="chip">Dart 1: –</span><span class="chip">Dart 2: –</span><span class="chip">Dart 3: –</span></div>
+  <div class="row"><button class="secondary" id="undoBtn">↶ Rückgängig</button><button class="secondary" id="clearBtn">Aufnahme löschen</button></div>
+ </div>
+ <div class="card">
+  <h2>Wurf eingeben</h2>
+  <div class="muted">Erst Feld wählen, dann Zahl. Beispiel: T → 20 = T20.</div>
+  <div class="row" style="margin-top:12px"><select id="mult"><option value="S">Single</option><option value="D">Double</option><option value="T">Triple</option></select><select id="number"></select></div>
+  <div class="keypad">
+   <button class="special" data-hit="25">Outer Bull 25</button><button class="special" data-hit="50">Bull 50</button><button class="miss" data-hit="0">Miss 0</button><button data-hit="undo">⌫</button>
+  </div>
+  <button style="width:100%;margin-top:10px" id="addBtn">DART EINTRAGEN</button>
+  <button class="secondary" style="width:100%;margin-top:9px" id="submitBtn" disabled>AUFNAHME ABSCHLIESSEN</button>
+  <div id="notice" class="muted" style="margin-top:12px;text-align:center">Wähle deinen ersten Dart.</div>
+ </div>
+ <div class="card">
+  <h2>Match-Statistik</h2><div class="statgrid">
+   <div class="stat"><b id="avg0">0.0</b><small>Average P1</small></div>
+   <div class="stat"><b id="avg1">0.0</b><small>Average P2</small></div>
+   <div class="stat"><b id="bestVisit">0</b><small>Beste Aufnahme</small></div>
+  </div>
+ </div>
+ <div class="card"><div class="row" style="align-items:center"><h2 style="margin:0;flex:1">Aufnahmen</h2><button class="secondary" id="newMatchBtn" style="padding:8px 10px;font-size:12px">Neues Match</button></div><div id="history" class="history muted">Noch keine Aufnahmen.</div></div>
+</section>
+<section id="result" class="hidden"><div class="card" style="text-align:center"><div style="font-size:44px">🏆</div><h1 id="winnerTitle">Match gewonnen!</h1><p id="winnerSub"></p><button id="againBtn" style="width:100%">NOCH EIN MATCH</button></div></section>
+</main>
+<footer>DARTS ARENA · Version 1.0 · Deine Daten bleiben auf diesem Gerät.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let state=null;
+const fmt=n=>Number(n).toFixed(1);
+function init(){
+ const nums=$('number');nums.innerHTML='';for(let i=1;i<=20;i++){let o=document.createElement('option');o.value=i;o.textContent=i;nums.append(o)}
+}
+function start(){
+ const start=+$('gameMode').value;
+ state={start,players:[{name:$('p1').value.trim()||'Spieler 1',left:start,legs:0,points:0,darts:0},{name:$('p2').value.trim()||'Spieler 2',left:start,legs:0,points:0,darts:0}],turn:0,visit:[],history:[],best:0,finished:false,opponent:$('opponent').value,level:$('level').value,target:+$('legsToWin').value};
+ $('setup').classList.add('hidden');$('result').classList.add('hidden');$('game').classList.remove('hidden');render();
+}
+function render(){
+ const s=state;
+ s.players.forEach((p,i)=>{$('name'+i).textContent=p.name;$('remain'+i).textContent=p.left;$('legs'+i).textContent=p.legs+' Legs';$('box'+i).classList.toggle('active',s.turn===i&&!s.finished)});
+ $('turnline').textContent=s.finished?'MATCH BEENDET':s.players[s.turn].name.toUpperCase()+' IST AM WURF';
+ $('visitChips').innerHTML=[0,1,2].map(i=>`<span class="chip">Dart ${i+1}: ${s.visit[i]?.label||'–'}</span>`).join('');
+ $('submitBtn').disabled=s.visit.length===0||s.finished;
+ $('addBtn').disabled=s.visit.length>=3||s.finished;
+ $('undoBtn').disabled=!s.visit.length||s.finished;
+ $('clearBtn').disabled=!s.visit.length||s.finished;
+ $('avg0').textContent=fmt(s.players[0].darts?s.players[0].points/s.players[0].darts*3:0);
+ $('avg1').textContent=fmt(s.players[1].darts?s.players[1].points/s.players[1].darts*3:0);
+ $('bestVisit').textContent=s.best;
+ $('history').innerHTML=s.history.length?s.history.slice().reverse().map(h=>`<div class="historyrow"><span>${h.name} · ${h.labels.join(' / ')}</span><b>${h.bust?'BUST':h.score+' Punkte'} · ${h.left} Rest</b></div>`).join(''):'Noch keine Aufnahmen.';
+ $('notice').textContent=s.visit.length===3?'Drei Darts eingetragen. Aufnahme abschließen.':`Noch ${3-s.visit.length} Dart(s) in dieser Aufnahme.`;
+}
+function add(label,value,isDouble){
+ if(!state||state.finished||state.visit.length>=3)return;
+ state.visit.push({label,value,isDouble});render();
+}
+function currentScore(){return state.visit.reduce((a,d)=>a+d.value,0)}
+function submit(){
+ const s=state,p=s.players[s.turn],score=currentScore(),after=p.left-score,last=s.visit[s.visit.length-1];
+ const bust=after<0||after===1||(after===0&&!last.isDouble);
+ const won=after===0&&!bust;
+ const used=s.visit.length,actual=bust?0:score;
+ p.darts+=used;p.points+=actual;
+ s.best=Math.max(s.best,actual);
+ s.history.push({name:p.name,labels:s.visit.map(d=>d.label),score:actual,left:bust?p.left:after,bust});
+ if(!bust)p.left=after;
+ s.visit=[];
+ if(won){p.legs++;if(p.legs>=s.target){s.finished=true;showWinner(p.name);return;}s.players.forEach(x=>x.left=s.start)}
+ s.turn=1-s.turn;render();
+ if(s.opponent==='cpu'&&s.turn===1&&!s.finished)setTimeout(cpuTurn,650);
+}
+function cpuTurn(){
+ if(!state||state.finished||state.turn!==1)return;
+ const p=state.players[1],level=state.level;
+ let n=level==='easy'?Math.floor(Math.random()*45)+10:level==='medium'?Math.floor(Math.random()*65)+15:Math.floor(Math.random()*85)+20;
+ n=Math.min(n,p.left-2);if(n<0)n=0;
+ // Approximate AI visit, capped to avoid accidental checkout without a double.
+ const score=Math.min(n,p.left-2);
+ const left=p.left-score;
+ p.darts+=3;p.points+=score;state.best=Math.max(state.best,score);
+ state.history.push({name:p.name,labels:['Computeraufnahme'],score,left,bust:false});
+ p.left=left;state.turn=0;render();
+}
+function showWinner(name){$('game').classList.add('hidden');$('result').classList.remove('hidden');$('winnerTitle').textContent=name+' gewinnt!';$('winnerSub').textContent=`Endstand: ${state.players[0].legs} : ${state.players[1].legs} Legs`;}
+$('startBtn').onclick=start;
+$('addBtn').onclick=()=>{const m=$('mult').value,n=+$('number').value;add(m==='S'?''+n:m+n,n*(m==='T'?3:m==='D'?2:1),m==='D')};
+document.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>{let x=b.dataset.hit;if(x==='undo'){state.visit.pop();render();return;}add(x==='50'?'DB':x==='25'?'25':'MISS',+x,x==='50')});
+$('submitBtn').onclick=submit;
+$('undoBtn').onclick=()=>{state.visit.pop();render()};
+$('clearBtn').onclick=()=>{state.visit=[];render()};
+$('newMatchBtn').onclick=()=>{if(confirm('Match wirklich beenden und zum Menü zurückkehren?')){$('game').classList.add('hidden');$('setup').classList.remove('hidden')}};
+$('againBtn').onclick=()=>{$('result').classList.add('hidden');$('setup').classList.remove('hidden')};
+init();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
